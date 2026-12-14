@@ -31,7 +31,7 @@ fn fps_for_scene(scene_name: &str) -> u32 {
     const DOS_PIT_FREQUENCY: u32 = 1_193_182; // hz
     const FREQUENCY_DIVISOR: u32 = 21_845; // taken from DOS version of moonstone
     const ONE_SECOND: u32 = 1000; // ms
-    const ENCOUNTER_FPS: u32 = ONE_SECOND / (DOS_PIT_FREQUENCY / FREQUENCY_DIVISOR);
+    const ENCOUNTER_FPS: u32 = ONE_SECOND / (DOS_PIT_FREQUENCY / FREQUENCY_DIVISOR * 2); // some bug I can't remember why this had to be multiplied by 2
     match scene_name {
         "Encounter" => ENCOUNTER_FPS,
         _ => 30,
@@ -59,7 +59,8 @@ impl event::EventHandler for MainState {
         // are running this on a potato then they can.
         let mut ticks = 0;
 
-        let desired_fps: u32 = fps_for_scene(self.scene_stack.current().name());
+        let mut desired_fps: u32 = fps_for_scene(self.scene_stack.current().name());
+        desired_fps = 11;
 
         while ctx.time.check_update_time(desired_fps) {
             if ticks < MAX_UPDATES_PER_FRAME {
