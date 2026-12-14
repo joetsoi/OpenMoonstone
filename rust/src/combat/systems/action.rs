@@ -5,6 +5,41 @@ use crate::combat::components::{Action, Command, DaggersInventory, Intent, State
 
 pub struct ActionSystem;
 
+fn try_action(command: Command, state: &mut State, daggers: Option<&mut DaggersInventory>) {
+    match command {
+        Command::Attack(AttackType::ThrowDagger) => match state.action {
+            Action::Idle | Action::Move { .. } => {
+                if let Some(daggers) = daggers {
+                    if daggers.count > 0 {
+                        state.action = Action::Attack(AttackType::ThrowDagger);
+                        state.length = 0;
+                        state.ticks = 0;
+                        daggers.count -= 1;
+                    }
+                }
+            }
+            _ => (),
+        },
+        Command::Attack(attack_type) => match state.action {
+            Action::Idle | Action::Move { .. } => {
+                state.action = Action::Attack(attack_type);
+                state.length = 0;
+                state.ticks = 0;
+            }
+            _ => (),
+        },
+        Command::Defend(defend_type) => match state.action {
+            Action::Idle | Action::Move { .. } => {
+                state.action = Action::Defend(defend_type);
+                state.length = 0;
+                state.ticks = 0;
+            }
+            _ => (),
+        },
+        _ => (),
+    }
+}
+
 impl<'a> System<'a> for ActionSystem {
     type SystemData = (
         ReadStorage<'a, Intent>,
@@ -17,40 +52,7 @@ impl<'a> System<'a> for ActionSystem {
         use specs::Join;
 
         for (intent, state, entity) in (&intent, &mut state, &*entities).join() {
-            match intent.command {
-                Command::Attack(AttackType::ThrowDagger) => match state.action {
-                    Action::Idle | Action::Move { .. } => {
-                        let daggers: Option<&mut DaggersInventory> = dagger_storage.get_mut(entity);
-
-                        if let Some(daggers) = daggers {
-                            if daggers.count > 0 {
-                                state.action = Action::Attack(AttackType::ThrowDagger);
-                                state.length = 0;
-                                state.ticks = 0;
-                                daggers.count -= 1;
-                            }
-                        }
-                    }
-                    _ => (),
-                },
-                Command::Attack(attack_type) => match state.action {
-                    Action::Idle | Action::Move { .. } => {
-                        state.action = Action::Attack(attack_type);
-                        state.length = 0;
-                        state.ticks = 0;
-                    }
-                    _ => (),
-                },
-                Command::Defend(defend_type) => match state.action {
-                    Action::Idle | Action::Move { .. } => {
-                        state.action = Action::Defend(defend_type);
-                        state.length = 0;
-                        state.ticks = 0;
-                    }
-                    _ => (),
-                },
-                _ => (),
-            }
+            try_action(intent.command, state, dagger_storage.get_mut(entity));
         }
     }
 }
@@ -87,3 +89,6 @@ impl<'a> System<'a> for ActionSystem {
 //         }
 //     }
 // }
+
+#[cfg(test)]
+mod tests;
