@@ -13,21 +13,28 @@ impl<'a> System<'a> for PlayerDirection {
         use specs::Join;
 
         for (intent, state) in (&intent, &mut state).join() {
-            match state.action {
-                Action::Idle | Action::Move { .. } => {
-                    if let Command::Move { x, .. } = intent.command {
-                        match x {
-                            XAxis::Right => state.direction = Facing::Right,
-                            XAxis::Left => state.direction = Facing::Left,
-                            _ => (),
-                        }
-                    }
-                }
-                _ => (),
-            }
+            update_player_facing(intent, state);
         }
     }
 }
+
+fn update_player_facing(intent: &Intent, state: &mut State) {
+    match state.action {
+        Action::Idle | Action::Move { .. } => {
+            if let Command::Move { x, .. } = intent.command {
+                match x {
+                    XAxis::Right => state.direction = Facing::Right,
+                    XAxis::Left => state.direction = Facing::Left,
+                    _ => (),
+                }
+            }
+        }
+        _ => (),
+    }
+}
+
+#[cfg(test)]
+mod tests;
 
 pub struct AiDirection;
 
